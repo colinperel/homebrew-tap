@@ -1,0 +1,37 @@
+name: Test tap
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  trova:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - name: Check out tap and set up Homebrew
+        id: brew
+        uses: Homebrew/actions/setup-homebrew@adc387859055a3361ce97cd8b835d79563269a3f # 2026.12.21.1
+        with:
+          stable: true
+          brew-gh-api-token: ""
+      - name: Check formula and install from source
+        shell: bash
+        env:
+          FORMULA: ${{ steps.brew.outputs.tap-name }}/trova
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+        run: |
+          brew style "$FORMULA"
+          brew audit --strict "$FORMULA"
+          brew install --build-from-source "$FORMULA"
+          brew test "$FORMULA"
+          brew linkage --test "$FORMULA"
+          brew linkage "$FORMULA" | grep -E 'libreadline\.(8\.dylib|so\.8) .*\(readline\)$'
